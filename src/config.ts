@@ -11,7 +11,9 @@ const schema = z.object({
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters"),
   SMS_PROVIDER: z.enum(["console", "afromessage", "telegram"]).default("console"),
   SMS_API_KEY: z.string().default(""),
-  SMS_SENDER_NAME: z.string().default("Cone"),
+  // Optional. "from" = identifier ID in the AfroMessage dashboard; sender = an approved sender name.
+  SMS_IDENTIFIER_ID: z.string().trim().default(""),
+  SMS_SENDER_NAME: z.string().trim().default(""),
   // Telegram bot (from @BotFather). With SMS_PROVIDER=telegram, sign-in codes are sent through the bot.
   // Spaces, quotes and a leading "bot" are common copy-paste slips, so they are removed.
   TELEGRAM_BOT_TOKEN: z
@@ -44,6 +46,10 @@ if (!parsed.success) {
     .map((i) => `${i.path.join(".")}: ${i.message}`)
     .join("\n");
   throw new Error(`Invalid environment configuration:\n${problems}`);
+}
+
+if (parsed.data.SMS_PROVIDER === "afromessage" && !parsed.data.SMS_API_KEY) {
+  throw new Error("SMS_API_KEY is required when SMS_PROVIDER=afromessage");
 }
 
 if (parsed.data.SMS_PROVIDER === "telegram" && (!parsed.data.TELEGRAM_BOT_TOKEN || !parsed.data.TELEGRAM_BOT_USERNAME)) {

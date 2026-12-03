@@ -14,21 +14,45 @@ class ConsoleSms implements SmsProvider {
   }
 }
 
-// AfroMessage (Ethiopian SMS gateway). The endpoint and field names below come from
-// a third-party client library's documentation and have NOT been tested against the
-// live API or the official reference. Verify with a real account before launch.
+// AfroMessage (Ethiopian SMS gateway): POST https://api.afromessage.com/api/send
+//   Authorization: Bearer <API key>   body: { to, message, from?, sender? }
+//   from   = the "identifier ID" shown in the AfroMessage dashboard (optional)
+//   sender = an approved sender name (optional; leave empty until AfroMessage approves one)
+// A reply with HTTP 200 can still be a failure: success is { "acknowledge": "success" }.
+// Verify with a real account before launch (a free account may only reach certain numbers).
 class AfroMessageSms implements SmsProvider {
   async send(to: string, message: string) {
-    const res = await fetch("https://api.afromessage.com/api/send", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${config.SMS_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ to, message, from: config.SMS_SENDER_NAME }),
-    });
-    if (!res.ok) {
-      throw new Error(`SMS provider returned HTTP ${res.status}`);
+    const body: Record<string, string> = { to, message };
+    if (config.SMS_IDENTIFIER_ID) body.from = config.SMS_IDENTIFIER_ID;
+    if (config.SMS_SENDER_NAME) body.sender = config.SMS_SENDER_NAME;
+
+    let res: Response;
+    try {
+      res = await fetch("https://api.afromessage.com/api/send", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.SMS_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch (err) {
+      console.error("[sms:afromessage] request failed:", err instanceof Error ? err.message : err);
+      throw new AppError(502, "code_delivery_failed", "We could not send your code. Please try again.");
+    }
+
+    const text = await res.text();
+    let json: { acknowledge?: string; response?: unknown } | null = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      // not JSON; handled below
+    }
+    if (!res.ok || json?.acknowledge !== "success") {
+      // The API key is never logged. The provider's own explanation is, so problems can be fixed.
+      console.error(`[sms:afromessage] not sent (HTTP ${res.status}): ${text.slice(0, 300)}`);
+      throw new AppError(502, "code_delivery_failed", "We could not send your code. Please try again.");
     }
   }
 }
@@ -55,7 +79,28 @@ class TelegramSms implements SmsProvider {
   }
 }
 
+// Telegram first (free) for numbers that linked the bot; everyone else gets an SMS.
+// If the Telegram message itself fails, the SMS is tried too.
+class TelegramThenSms implements SmsProvider {
+  constructor(private sms: SmsProvider) {}
+  async send(to: string, message: string) {
+    const link = await prisma.telegramLink.findUnique({ where: { phone: to } });
+    if (link) {
+      try {
+        await sendTelegramMessage(link.chatId, message);
+        return;
+      } catch (err) {
+        console.error("[otp] Telegram delivery failed, trying SMS:", err instanceof Error ? err.message : err);
+      }
+    }
+    await this.sms.send(to, message);
+  }
+}
+
 export function createSmsProvider(): SmsProvider {
   if (config.SMS_PROVIDER === "telegram") return new TelegramSms();
+  if (config.SMS_PROVIDER === "afromessage" && config.TELEGRAM_BOT_TOKEN) {
+    return new TelegramThenSms(new AfroMessageSms());
+  }
   return config.SMS_PROVIDER === "afromessage" ? new AfroMessageSms() : new ConsoleSms();
 }
