@@ -13,8 +13,15 @@ const schema = z.object({
   SMS_API_KEY: z.string().default(""),
   SMS_SENDER_NAME: z.string().default("Cone"),
   // Telegram bot (from @BotFather). With SMS_PROVIDER=telegram, sign-in codes are sent through the bot.
-  TELEGRAM_BOT_TOKEN: z.string().default(""),
-  TELEGRAM_BOT_USERNAME: z.string().default(""),
+  // Spaces, quotes and a leading "bot" are common copy-paste slips, so they are removed.
+  TELEGRAM_BOT_TOKEN: z
+    .string()
+    .default("")
+    .transform((v) => v.trim().replace(/^["']|["']$/g, "").trim().replace(/^bot(?=\d)/i, "")),
+  TELEGRAM_BOT_USERNAME: z
+    .string()
+    .default("")
+    .transform((v) => v.trim().replace(/^["']|["']$/g, "").replace(/^@/, "")),
   OTP_TTL_SECONDS: z.coerce.number().default(300),
   OTP_MAX_ATTEMPTS: z.coerce.number().default(5),
   SESSION_TTL_DAYS: z.coerce.number().default(30),
