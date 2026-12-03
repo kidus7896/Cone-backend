@@ -1,6 +1,7 @@
 import { createApp } from "./app";
 import { config } from "./config";
 import { expireListings } from "./listings/service";
+import { startTelegramBot } from "./lib/telegram";
 
 createApp().listen(config.PORT, () => {
   console.log(`Cone API listening on port ${config.PORT}`);
@@ -12,3 +13,6 @@ const runExpiry = () => {
 };
 runExpiry();
 setInterval(runExpiry, 10 * 60 * 1000).unref();
+
+// Answer people who message the Telegram bot (only when a bot token is set).
+if (config.TELEGRAM_BOT_TOKEN) startTelegramBot();

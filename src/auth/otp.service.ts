@@ -24,7 +24,7 @@ export async function requestOtp(phone: string): Promise<void> {
   }
 
   const code = randomCode(6);
-  await prisma.otpCode.create({
+  const row = await prisma.otpCode.create({
     data: {
       phone,
       codeHash: hashOtp(config.APP_SECRET, phone, code),
@@ -32,7 +32,13 @@ export async function requestOtp(phone: string): Promise<void> {
     },
   });
 
-  await sms.send(phone, `Your Cone code is ${code}. It expires in ${Math.round(config.OTP_TTL_SECONDS / 60)} minutes.`);
+  try {
+    await sms.send(phone, `Your Cone code is ${code}. It expires in ${Math.round(config.OTP_TTL_SECONDS / 60)} minutes.`);
+  } catch (err) {
+    // A code that never reached the person should not count against their request limits.
+    await prisma.otpCode.delete({ where: { id: row.id } }).catch(() => undefined);
+    throw err;
+  }
 }
 
 // Returns normally when the code is correct and marks it used.

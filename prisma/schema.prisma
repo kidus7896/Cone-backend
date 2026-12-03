@@ -88,6 +88,15 @@ model OtpCode {
   @@index([phone, createdAt])
 }
 
+// Links a phone number to a Telegram chat so sign-in codes can be sent through the bot.
+// The phone number comes from Telegram itself (the person taps "Share my phone number").
+model TelegramLink {
+  phone     String   @id
+  chatId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model Category {
   id        String     @id @default(cuid())
   parentId  String?

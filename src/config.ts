@@ -9,9 +9,12 @@ const schema = z.object({
   // Number of reverse proxies in front of the app (for correct client IPs).
   TRUST_PROXY: z.coerce.number().default(0),
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters"),
-  SMS_PROVIDER: z.enum(["console", "afromessage"]).default("console"),
+  SMS_PROVIDER: z.enum(["console", "afromessage", "telegram"]).default("console"),
   SMS_API_KEY: z.string().default(""),
   SMS_SENDER_NAME: z.string().default("Cone"),
+  // Telegram bot (from @BotFather). With SMS_PROVIDER=telegram, sign-in codes are sent through the bot.
+  TELEGRAM_BOT_TOKEN: z.string().default(""),
+  TELEGRAM_BOT_USERNAME: z.string().default(""),
   OTP_TTL_SECONDS: z.coerce.number().default(300),
   OTP_MAX_ATTEMPTS: z.coerce.number().default(5),
   SESSION_TTL_DAYS: z.coerce.number().default(30),
@@ -34,6 +37,10 @@ if (!parsed.success) {
     .map((i) => `${i.path.join(".")}: ${i.message}`)
     .join("\n");
   throw new Error(`Invalid environment configuration:\n${problems}`);
+}
+
+if (parsed.data.SMS_PROVIDER === "telegram" && (!parsed.data.TELEGRAM_BOT_TOKEN || !parsed.data.TELEGRAM_BOT_USERNAME)) {
+  throw new Error("TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME are required when SMS_PROVIDER=telegram");
 }
 
 if (parsed.data.NODE_ENV === "production" && parsed.data.SMS_PROVIDER === "console") {
