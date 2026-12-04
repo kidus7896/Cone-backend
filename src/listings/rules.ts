@@ -144,12 +144,18 @@ export interface SubmitCheckInput {
   attributeErrors: Record<string, string>;
 }
 
+// Kept small on purpose so people can post short, simple ads.
+export const MIN_TITLE_LENGTH = 3;
+export const MIN_DESCRIPTION_LENGTH = 5;
+
 export function submitErrors(input: SubmitCheckInput): Record<string, string> {
   const errors: Record<string, string> = { ...input.attributeErrors };
-  if (input.title.trim().length < 5) errors.title = "Title must be at least 5 characters";
+  if (input.title.trim().length < MIN_TITLE_LENGTH) {
+    errors.title = `Title must be at least ${MIN_TITLE_LENGTH} characters`;
+  }
   if (input.title.trim().length > 120) errors.title = "Title must be at most 120 characters";
-  if (input.description.trim().length < 20) {
-    errors.description = "Description must be at least 20 characters";
+  if (input.description.trim().length < MIN_DESCRIPTION_LENGTH) {
+    errors.description = `Description must be at least ${MIN_DESCRIPTION_LENGTH} characters`;
   }
   if (!Number.isInteger(input.priceEtb) || input.priceEtb < 1) {
     errors.priceEtb = "Enter a price in ETB";

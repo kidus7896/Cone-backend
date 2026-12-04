@@ -229,7 +229,7 @@ paths:
       tags: [Listings]
       summary: Submit a draft or rejected listing for review
       description: |
-        Checks the listing is complete: title 5-120 characters, description at least 20
+        Checks the listing is complete: title 3-120 characters, description at least 5
         characters, price of at least 1 ETB, at least one photo, one way to be contacted,
         and every required category field. Missing items come back in error.fields.
       parameters:
@@ -856,6 +856,7 @@ components:
         role: { $ref: "#/components/schemas/Role" }
         status: { type: string, enum: [active, suspended, deletion_requested] }
         areaId: { type: string, nullable: true }
+        profileComplete: { type: boolean, description: "True once name and area are set. Posting ads needs it (error profile_incomplete otherwise)." }
         createdAt: { type: string, format: date-time }
     Seller:
       type: object
@@ -960,7 +961,7 @@ components:
     ListingInput:
       type: object
       properties:
-        title: { type: string, minLength: 5, maxLength: 120 }
+        title: { type: string, minLength: 3, maxLength: 120 }
         description: { type: string, maxLength: 5000 }
         priceEtb: { type: integer, minimum: 0 }
         negotiable: { type: boolean }

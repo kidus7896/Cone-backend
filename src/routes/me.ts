@@ -27,7 +27,7 @@ meRouter.patch(
     const body = parseBody(
       z
         .object({
-          name: z.string().trim().min(1).max(80).optional(),
+          name: z.string().trim().min(2, "Name must be at least 2 characters").max(80).optional(),
           email: z.string().trim().email().max(120).nullable().optional(),
           areaId: z.string().min(1).nullable().optional(),
         })

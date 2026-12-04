@@ -6,6 +6,7 @@ import rateLimit from "express-rate-limit";
 import multer from "multer";
 import { z } from "zod";
 import { requireAuth } from "../auth/middleware";
+import { isProfileComplete } from "../auth/profile";
 import { prisma } from "../db";
 import { AppError, asyncHandler, badRequest, forbidden, notFound, parseBody, tooMany } from "../lib/errors";
 import { processImage } from "../lib/images";
@@ -222,6 +223,15 @@ listingsRouter.post(
   asyncHandler(async (req, res) => {
     const user = req.user!;
     assertActiveUser(user);
+    if (!isProfileComplete(user)) {
+      throw new AppError(
+        400,
+        "profile_incomplete",
+        "Please add your name and area to your profile before posting an ad.",
+        { name: "Add your name", areaId: "Choose your area" }
+      );
+    }
+
     const body = parseBody(createSchema, req.body);
 
     const recent = await prisma.listing.count({

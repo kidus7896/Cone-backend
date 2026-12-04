@@ -1,4 +1,5 @@
 import type { User } from "@prisma/client";
+import { isProfileComplete } from "./profile";
 
 // Shape of the User schema in openapi.yaml. Never include mfaSecret or consent internals.
 export function serializeUser(user: User) {
@@ -10,6 +11,7 @@ export function serializeUser(user: User) {
     role: user.role,
     status: user.status,
     areaId: user.areaId,
+    profileComplete: isProfileComplete(user),
     createdAt: user.createdAt.toISOString(),
   };
 }

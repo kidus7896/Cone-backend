@@ -132,13 +132,18 @@ describe("submitErrors", () => {
   it("flags each missing piece", () => {
     const errors = submitErrors({
       ...ready,
-      title: "Car",
-      description: "short",
+      title: "A",
+      description: "",
       priceEtb: 0,
       imageCount: 0,
       showPhone: false,
     });
     expect(Object.keys(errors).sort()).toEqual(["contact", "description", "photos", "priceEtb", "title"]);
+  });
+  it("allows short titles and descriptions", () => {
+    expect(submitErrors({ ...ready, title: "Bag", description: "New." }).title).toBeUndefined();
+    expect(submitErrors({ ...ready, title: "Bag", description: "Nice!" })).toEqual({});
+    expect(submitErrors({ ...ready, title: "Ab" }).title).toBeDefined();
   });
   it("accepts Telegram or email as the only contact method", () => {
     expect(submitErrors({ ...ready, showPhone: false, telegram: "cone_support" })).toEqual({});
@@ -147,5 +152,17 @@ describe("submitErrors", () => {
   it("passes attribute errors through", () => {
     const errors = submitErrors({ ...ready, attributeErrors: { "attributes.make": "Make is required" } });
     expect(errors["attributes.make"]).toBe("Make is required");
+  });
+});
+
+import { isProfileComplete } from "../src/auth/profile";
+
+describe("isProfileComplete", () => {
+  it("needs a name of 2+ characters and an area", () => {
+    expect(isProfileComplete({ name: "Abebe", areaId: "a1" })).toBe(true);
+    expect(isProfileComplete({ name: null, areaId: "a1" })).toBe(false);
+    expect(isProfileComplete({ name: "A", areaId: "a1" })).toBe(false);
+    expect(isProfileComplete({ name: "  ", areaId: "a1" })).toBe(false);
+    expect(isProfileComplete({ name: "Abebe", areaId: null })).toBe(false);
   });
 });
