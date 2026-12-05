@@ -14,6 +14,7 @@ import { blank, optInt, pageOf, pagingShape, skipOf } from "../lib/query";
 import { getSettings } from "../lib/settings";
 import { deleteObjects, putObject } from "../lib/storage";
 import { withDescendants } from "../listings/categories";
+import { autoReviewEnabled, reviewListing } from "../moderation/auto";
 import {
   canEdit,
   canSubmit,
@@ -402,6 +403,20 @@ listingsRouter.post(
       data: { status: "pending_review", rejectReason: null },
       include: { images: { orderBy: { order: "asc" } }, owner: true },
     });
+
+    // Automatic review: wait a short while so the seller sees the result straight away.
+    // If it takes longer (or the AI is unavailable) the ad simply stays "waiting for review".
+    if (autoReviewEnabled()) {
+      await Promise.race([
+        reviewListing(updated.id).catch((err) => console.error("Automatic review failed", err)),
+        new Promise((resolve) => setTimeout(resolve, 25_000)),
+      ]);
+      const fresh = await loadListing(updated.id);
+      if (fresh) {
+        res.json(await present(fresh, user));
+        return;
+      }
+    }
     res.json(await present(updated, user));
   })
 );

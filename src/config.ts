@@ -14,6 +14,13 @@ const schema = z.object({
   // Optional. "from" = identifier ID in the AfroMessage dashboard; sender = an approved sender name.
   SMS_IDENTIFIER_ID: z.string().trim().default(""),
   SMS_SENDER_NAME: z.string().trim().default(""),
+  // Automatic ad review with Google Gemini (key from Google AI Studio). Without a key, ads wait for staff.
+  GEMINI_API_KEY: z.string().trim().default(""),
+  GEMINI_MODEL: z.string().trim().default("gemini-3.8-flash"),
+  AUTO_MODERATION: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
   // Telegram bot (from @BotFather). With SMS_PROVIDER=telegram, sign-in codes are sent through the bot.
   // Spaces, quotes and a leading "bot" are common copy-paste slips, so they are removed.
   TELEGRAM_BOT_TOKEN: z

@@ -141,6 +141,8 @@ model Listing {
   contactEmail String?
   status       ListingStatus @default(draft)
   rejectReason String?
+  // Result of the automatic review (decision, confidence, notes for staff). Never shown to the public.
+  aiReview     Json?
   expiresAt    DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt

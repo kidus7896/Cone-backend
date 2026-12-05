@@ -1,6 +1,6 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { DeleteObjectsCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectsCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { config } from "../config";
 import { AppError } from "./errors";
 
@@ -47,6 +47,13 @@ export async function putObject(key: string, body: Buffer, contentType: string):
       CacheControl: "public, max-age=31536000, immutable",
     })
   );
+}
+
+export async function getObject(key: string): Promise<Buffer> {
+  if (useLocal()) return readFile(localPath(key));
+  const out = await getClient().send(new GetObjectCommand({ Bucket: config.S3_BUCKET, Key: key }));
+  if (!out.Body) throw new AppError(502, "storage_error", "Photo not found");
+  return Buffer.from(await out.Body.transformToByteArray());
 }
 
 // Best effort: a failed cleanup must not block deleting the listing.
